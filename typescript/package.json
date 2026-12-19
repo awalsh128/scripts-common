@@ -1,8 +1,15 @@
 {
   "name": "@awalsh128/scripts-common",
-  "version": "0.0.0",
+  "version": "0.0.0-semantically-released",
   "description": "Shared helpers for TypeScript and JavaScript scripts: child processes, git, gh and console output.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/awalsh128/scripts-common.git",
+    "directory": "typescript"
+  },
+  "homepage": "https://github.com/awalsh128/scripts-common#typescript",
+  "bugs": "https://github.com/awalsh128/scripts-common/issues",
   "type": "module",
   "engines": {
     "node": ">=22.13"
@@ -32,5 +39,9 @@
     "eslint": "10.17.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }

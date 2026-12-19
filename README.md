@@ -20,7 +20,8 @@ round.
 - 🟦 **TypeScript**: child processes, git and gh calls, and status logging for Node scripts.
 
 > [!NOTE]
-> The Python and TypeScript packages are not yet published to npm or PyPI.
+> The TypeScript package is published to npm with each release. The Python package is not on PyPI; it installs
+> from GitHub.
 
 ## Quick Start (Bash)
 
@@ -148,18 +149,18 @@ if update_between(Path("README.md"), "<!-- list:start -->", "<!-- list:end -->",
 
 ## Installing the TypeScript and Python packages
 
-Neither package is published yet. Python installs straight from GitHub:
+The TypeScript package is on [npm](https://www.npmjs.com/package/@awalsh128/scripts-common), published with
+[provenance](https://docs.npmjs.com/generating-provenance-statements) by the release workflow:
 
 ```bash
-pip install "scripts-common @ git+https://github.com/awalsh128/scripts-common#subdirectory=python"
+npm install @awalsh128/scripts-common
 ```
 
-npm cannot install a subfolder of a git repository, so for TypeScript build a clone and install it by path:
+Python is not on PyPI, so it installs straight from GitHub. For repeatable installs, pin a release by adding
+`@vX.Y.Z` after `scripts-common.git`:
 
 ```bash
-git clone https://github.com/awalsh128/scripts-common.git
-(cd scripts-common/typescript && npm ci && npm run build)
-npm install ./scripts-common/typescript
+pip install "scripts-common @ git+https://github.com/awalsh128/scripts-common.git#subdirectory=python"
 ```
 
 ## Testing

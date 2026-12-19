@@ -1,5 +1,5 @@
-# Tags and publishes a GitHub release from main with semantic-release once CI passes on the commit.
-# Trusts only GITHUB_TOKEN with contents: write; runs pinned release tooling without its install scripts.
+# Tags a GitHub release from main and publishes the TypeScript package to npm once CI passes on the commit.
+# Trusts GITHUB_TOKEN and npm trusted publishing (OIDC, no stored token); no dependency install script runs.
 name: Release
 
 on:
@@ -30,15 +30,17 @@ jobs:
        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    environment: release # The npm trusted publisher accepts only this environment, which only main can use
     concurrency:
       group: release
       cancel-in-progress: false
     permissions:
       actions: read # For checking the commit's CI result
       contents: write # For creating the tag and GitHub release
+      id-token: write # For OIDC: npm trusted publishing with provenance
     env:
       SEMANTIC_RELEASE: semantic-release@26.0.3
-      npm_config_ignore_scripts: "true" # The job can tag and release, so no dependency install script runs
+      npm_config_ignore_scripts: "true" # The job can tag and publish, so no dependency install script runs
     steps:
       - name: Require the workflow to run on main
         if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
@@ -79,6 +81,14 @@ jobs:
         if: steps.commit.outputs.skip != 'true'
         with:
           node-version: 26
+
+      # semantic-release publishes typescript/ as it is, so dist/ is built first.
+      - name: Build the TypeScript package
+        if: steps.commit.outputs.skip != 'true'
+        working-directory: typescript
+        run: |
+          npm ci
+          npm run build
 
       # A major release breaks every copy that updates to it, so its version must be typed in.
       - name: Confirm a major release
