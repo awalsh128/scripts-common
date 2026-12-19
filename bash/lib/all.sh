@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Sources every scripts-common module, for scripts that want all of them after one source line.
+
+# shellcheck source=console.sh
+source "$(dirname "${BASH_SOURCE[0]}")/console.sh"
+# shellcheck source=cmd.sh
+source "$(dirname "${BASH_SOURCE[0]}")/cmd.sh"
+# shellcheck source=user.sh
+source "$(dirname "${BASH_SOURCE[0]}")/user.sh"
+# shellcheck source=tempdir.sh
+source "$(dirname "${BASH_SOURCE[0]}")/tempdir.sh"
+# shellcheck source=file.sh
+source "$(dirname "${BASH_SOURCE[0]}")/file.sh"
+# shellcheck source=apt.sh
+source "$(dirname "${BASH_SOURCE[0]}")/apt.sh"
+# shellcheck source=systemd.sh
+source "$(dirname "${BASH_SOURCE[0]}")/systemd.sh"
+# shellcheck source=snap.sh
+source "$(dirname "${BASH_SOURCE[0]}")/snap.sh"
+# shellcheck source=git.sh
+source "$(dirname "${BASH_SOURCE[0]}")/git.sh"
+# shellcheck source=docker.sh
+source "$(dirname "${BASH_SOURCE[0]}")/docker.sh"

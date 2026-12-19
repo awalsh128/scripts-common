@@ -1,0 +1,32 @@
+# Lints and formats the Bash modules on every push, pull request and by hand. Trusts nothing beyond read access.
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  bash:
+    name: Bash
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install shfmt
+        run: sudo apt-get update -q && sudo apt-get install -y -q shfmt
+      - name: shellcheck
+        run: shellcheck -x bash/lib/*.sh
+      - name: shfmt
+        run: shfmt -i 2 -d bash/lib
+      - name: Modules load
+        run: bash -c 'set -euo pipefail; source bash/lib/all.sh; console_info "all modules loaded"'
