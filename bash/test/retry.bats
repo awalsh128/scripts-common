@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# Tests for retry.sh. Intervals are 0 so no test sleeps.
+# Tests for retry.sh. Intervals are 0 or a few milliseconds so the suite stays fast.
 
 setup() {
   source "$BATS_TEST_DIRNAME/../lib/retry.sh"
@@ -26,4 +26,24 @@ succeed_on_third() {
   run retry_until 0 1 false
 
   [ "$status" -eq 1 ]
+}
+
+@test "retry_until: fractional interval: retries until the command succeeds" {
+  run retry_until 5 0.01 succeed_on_third
+
+  [ "$status" -eq 0 ]
+  [ "$(cat "$COUNT_FILE")" -eq 3 ]
+}
+
+@test "retry_until: interval longer than the time left: tries once and fails" {
+  run retry_until 0.5 1 false
+
+  [ "$status" -eq 1 ]
+}
+
+@test "retry_until: interval is not a number: fails with status 2" {
+  run retry_until 5 fast true
+
+  [ "$status" -eq 2 ]
+  [[ "$output" == *"must be seconds"* ]]
 }
