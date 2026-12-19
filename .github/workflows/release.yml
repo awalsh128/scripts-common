@@ -1,0 +1,112 @@
+# Tags and publishes a GitHub release from main with semantic-release once CI passes on the commit.
+# Trusts only GITHUB_TOKEN with contents: write; installs release tooling without running its scripts.
+name: Release
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Plan the release without creating a tag or release"
+        type: boolean
+        required: false
+        default: false
+      confirm-major:
+        description: "Required for a major or first release: the version being released (e.g. 2.0.0)"
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  release:
+    if: >-
+      (vars.RELEASES_ENABLED != 'false' || inputs.dry-run) &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      actions: read # For checking the commit's CI result
+      contents: write # For creating the tag and GitHub release
+    steps:
+      - name: Require the workflow to run on main
+        if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::Release was started on $REF. Run: gh workflow run release.yml --ref main"
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0 # semantic-release reads every commit and tag since the last release
+          persist-credentials: false
+
+      # A later push to main gets its own CI run and release, so an outdated run stops here.
+      - name: Require main to be the commit CI passed
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          head="$(git rev-parse HEAD)"
+          if [[ -n "$CI_SHA" && "$CI_SHA" != "$head" ]]; then
+            echo "main has moved past $CI_SHA; its own CI run will release it."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          conclusion="$(gh run list --workflow ci.yml --commit "$head" --status completed --limit 1 \
+            --json conclusion --jq '.[0].conclusion // ""')"
+          [[ "$conclusion" == "success" ]] || {
+            echo "::error::CI has not passed on $head (latest completed run: ${conclusion:-none})."
+            exit 1
+          }
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.commit.outputs.skip != 'true'
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install release tooling
+        if: steps.commit.outputs.skip != 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      # A major release breaks every copy that updates to it, so its version must be typed in.
+      - name: Confirm a major release
+        if: steps.commit.outputs.skip != 'true' && !inputs.dry-run
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          CONFIRM: ${{ inputs.confirm-major }}
+        run: |
+          set -euo pipefail
+          next="$(npx semantic-release --dry-run --no-ci | sed -n 's/.*next release version is \([0-9][^ ]*\).*/\1/p' | tail -n1)"
+          if [[ -z "$next" ]]; then
+            echo "Nothing to release."
+            exit 0
+          fi
+          last="$(git tag --merged HEAD --list 'v[0-9]*' | sort -V | tail -n1)"
+          echo "Planned release: $next (last: ${last:-none})."
+          if [[ -z "$last" || "${next%%.*}" -gt "$(cut -d. -f1 <<<"${last#v}")" ]]; then
+            [[ "$CONFIRM" == "$next" ]] || {
+              echo "::error::$next is a major or first release. Run: gh workflow run release.yml --ref main -f confirm-major=$next"
+              exit 1
+            }
+          fi
+
+      - name: Release
+        if: steps.commit.outputs.skip != 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
+        run: npx semantic-release $DRY_RUN

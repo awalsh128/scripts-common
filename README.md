@@ -31,27 +31,40 @@ curl -fsSL https://raw.githubusercontent.com/awalsh128/scripts-common/main/bash/
   bash -s -- --dest lib/scripts-common
 ```
 
-Commit that folder. Then source the modules from your script's own location and call their functions:
+Commit that folder. Then load the modules with one line at the top of your script, and call their functions:
 
 ```bash
 #!/usr/bin/env bash
 set -o errexit -o nounset -o pipefail
 
-LIB_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/scripts-common"
 # shellcheck source=lib/scripts-common/all.sh
-source "$LIB_DIR/all.sh"
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/scripts-common/all.sh"
 
 cmd_require curl
 apt_ensure_pkg jq
 console_info "jq is installed"
 ```
 
-Source `all.sh` for every module, or source only the ones you use (`source "$LIB_DIR/apt.sh"`). Each module
-sources the modules it depends on, and sourcing a module twice is safe.
+The path is relative to the script's own file, not the folder it is run from, so it keeps working when the
+script is run from anywhere, sourced by another script, or reached through a symlink (`readlink -f` follows
+it). Change `lib/scripts-common` to wherever the folder sits relative to the script, for example
+`../lib/scripts-common` for a script in `scripts/`.
+
+If you want a clear message when the folder is missing, use two lines instead:
+
+```bash
+SCRIPTS_COMMON="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/scripts-common"
+source "$SCRIPTS_COMMON/all.sh" || { echo "scripts-common not found in $SCRIPTS_COMMON" >&2; exit 1; }
+```
+
+Source `all.sh` for every module, or only the ones you use (`source "$SCRIPTS_COMMON/apt.sh"`). Each module
+sources the modules it depends on, and sourcing a module twice is safe. `readlink -f` needs GNU coreutils or
+macOS 12.3 or later.
 
 ## Updating
 
-The copy carries its own updater. Run it to move to the latest release, or `main` while there is none:
+The copy carries its own updater. Run it to move to the latest
+[release](https://github.com/awalsh128/scripts-common/releases), or `main` while there is none:
 
 ```bash
 lib/scripts-common/update.sh
@@ -60,6 +73,10 @@ lib/scripts-common/update.sh --ref v1.2.0   # a tag, branch or commit
 
 It replaces the whole folder, so keep your own files out of it, and writes `VERSION` with the ref and commit
 it installed. Review the change with `git diff` and commit it.
+
+Releases are tagged `vX.Y.Z` from `main` by [semantic-release](https://semantic-release.gitbook.io/) once CI
+passes, using [Conventional Commits](https://www.conventionalcommits.org/): `fix:` makes a patch release,
+`feat:` a minor one, and a `BREAKING CHANGE:` footer a major one, which a maintainer confirms by hand.
 
 ## Bash modules
 
