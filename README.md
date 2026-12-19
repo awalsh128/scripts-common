@@ -9,12 +9,13 @@ folder per language. It is not tied to GitHub, VS Code or any one machine, so ot
 [GitHub Dev Powerpack](https://github.com/awalsh128/gh-dev-powerpack) and my dotfiles use it, not the other way
 round.
 
-- 🐚 **Bash**: sourced modules layered on [bash-commons](https://github.com/gruntwork-io/bash-commons).
+- 🐚 **Bash**: sourced modules for console output, sudo, APT, systemd, snap, git and Docker, alongside
+  [bash-commons](https://github.com/gruntwork-io/bash-commons).
 - 🐍 **Python**: a package installable with pip.
 - 🟦 **TypeScript**: an npm package.
 
 > [!NOTE]
-> The packages are scaffolds and are not yet published to npm or PyPI.
+> The Python and TypeScript packages are empty scaffolds and are not yet published to npm or PyPI.
 
 ## Layout
 
@@ -34,5 +35,16 @@ pip install ./scripts-common/python
 npm install ./scripts-common/typescript
 ```
 
-For Bash, copy the modules you need from `bash/lib/` into your repo and source them from the script's own
-location.
+For Bash, copy `bash/lib/` into your repo (modules source their own dependencies from the same folder), then
+source the modules you need from the script's own location:
+
+```bash
+LIB_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/lib/scripts-common"
+source "$LIB_DIR/apt.sh"
+
+apt_ensure_pkg jq
+console_info "jq is installed"
+```
+
+Each function is prefixed with its module's name, following the bash-commons convention, and each module
+can be sourced more than once safely.
