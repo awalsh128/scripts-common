@@ -1,1 +1,1 @@
-"""Shared helpers for Python scripts."""
+"""Shared helpers for Python scripts. Standard library only."""

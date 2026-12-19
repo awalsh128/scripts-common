@@ -7,7 +7,7 @@ name = "scripts-common"
 version = "0.0.0"
 description = "Shared helpers for Python scripts."
 license = "Apache-2.0"
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/scripts_common"]

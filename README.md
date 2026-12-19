@@ -16,11 +16,11 @@ round.
 - 🐚 **Bash**: sourced modules for console output, sudo, APT, systemd, snap, git and Docker, alongside
   [bash-commons](https://github.com/gruntwork-io/bash-commons).
 - 🔄 **Self-updating copy**: a repo keeps its own copy of the Bash modules and updates it with one command.
-- 🐍 **Python**: a package installable with pip.
-- 🟦 **TypeScript**: an npm package.
+- 🐍 **Python**: Markdown section rewriting and an HTTP fetch helper, standard library only.
+- 🟦 **TypeScript**: child processes, git and gh calls, and status logging for Node scripts.
 
 > [!NOTE]
-> The Python and TypeScript packages are empty scaffolds and are not yet published to npm or PyPI.
+> The Python and TypeScript packages are not yet published to npm or PyPI.
 
 ## Quick Start (Bash)
 
@@ -106,20 +106,66 @@ Colour output follows [`NO_COLOR`](https://no-color.org) and is used only when t
 The `apt`, `systemd`, `snap` and `docker` modules target Debian and Ubuntu. Each function's comment in its
 module says what it does and what it takes.
 
-## Testing
+## TypeScript
 
-The Bash modules have [Bats](https://bats-core.readthedocs.io/) tests in `bash/test`:
+`@awalsh128/scripts-common` is an ES module for Node 22.13 or later, compiled to JavaScript with type
+declarations, so it works from plain `node`, from `--experimental-strip-types` scripts, and from CommonJS
+through `require`.
 
-```bash
-bats bash/test
+| Export                        | What it does                                                                   |
+| ----------------------------- | ------------------------------------------------------------------------------ |
+| `run`, `tryRun`, `runInherit` | Run a command without a shell: trimmed stdout, a status result, or live output |
+| `RunError`                    | Thrown on failure, with the command line, stderr and exit status               |
+| `git`, `tryGit`, `latestTag`  | git output, or the highest `v*` tag on a ref compared as semver                |
+| `gh`, `ghJson`                | GitHub CLI output, or its JSON as `unknown` for the caller to narrow           |
+| `log.info`, `log.ok`, `log.warn`, `log.error`, `log.runMain` | Labelled status lines, and a main wrapper that exits 1 with the error message |
+
+```ts
+import { git, latestTag, log } from "@awalsh128/scripts-common";
+
+await log.runMain(() => {
+  const tag = latestTag("origin/main", /^v\d+\.\d+\.\d+$/) ?? "none";
+  log.info(`Latest release: ${tag}, HEAD: ${git(["rev-parse", "--short", "HEAD"])}`);
+});
 ```
 
-## Python and TypeScript
+## Python
 
-Until the packages are published, install them from a clone:
+`scripts_common` needs Python 3.12 or later and only the standard library.
+
+| Module                     | What it does                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------- |
+| `scripts_common.sections`  | `replace_between`, `update_between`, `write_if_changed`: rewrite a generated section between marker lines |
+| `scripts_common.web`       | `fetch`: urllib with a User-Agent, timeout, bearer token, JSON body and size cap; raises `FetchError` |
+
+```python
+from pathlib import Path
+from scripts_common.sections import update_between
+
+if update_between(Path("README.md"), "<!-- list:start -->", "<!-- list:end -->", "- item"):
+    print("README.md updated")
+```
+
+## Installing the TypeScript and Python packages
+
+Neither package is published yet. Python installs straight from GitHub:
+
+```bash
+pip install "scripts-common @ git+https://github.com/awalsh128/scripts-common#subdirectory=python"
+```
+
+npm cannot install a subfolder of a git repository, so for TypeScript build a clone and install it by path:
 
 ```bash
 git clone https://github.com/awalsh128/scripts-common.git
-pip install ./scripts-common/python
+(cd scripts-common/typescript && npm ci && npm run build)
 npm install ./scripts-common/typescript
+```
+
+## Testing
+
+```bash
+bats bash/test
+(cd typescript && npm ci && npm test && npm run lint)
+(cd python && PYTHONPATH=src python3 -m unittest discover -s tests)
 ```
