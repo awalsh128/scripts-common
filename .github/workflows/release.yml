@@ -1,5 +1,5 @@
 # Tags and publishes a GitHub release from main with semantic-release once CI passes on the commit.
-# Trusts only GITHUB_TOKEN with contents: write; installs release tooling without running its scripts.
+# Trusts only GITHUB_TOKEN with contents: write; runs pinned release tooling without its install scripts.
 name: Release
 
 on:
@@ -36,6 +36,9 @@ jobs:
     permissions:
       actions: read # For checking the commit's CI result
       contents: write # For creating the tag and GitHub release
+    env:
+      SEMANTIC_RELEASE: semantic-release@26.0.3
+      npm_config_ignore_scripts: "true" # The job can tag and release, so no dependency install script runs
     steps:
       - name: Require the workflow to run on main
         if: github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main'
@@ -76,11 +79,6 @@ jobs:
         if: steps.commit.outputs.skip != 'true'
         with:
           node-version: 26
-          cache: npm
-
-      - name: Install release tooling
-        if: steps.commit.outputs.skip != 'true'
-        run: npm ci --ignore-scripts --no-audit --no-fund
 
       # A major release breaks every copy that updates to it, so its version must be typed in.
       - name: Confirm a major release
@@ -90,7 +88,7 @@ jobs:
           CONFIRM: ${{ inputs.confirm-major }}
         run: |
           set -euo pipefail
-          next="$(npx semantic-release --dry-run --no-ci | sed -n 's/.*next release version is \([0-9][^ ]*\).*/\1/p' | tail -n1)"
+          next="$(npx --yes "$SEMANTIC_RELEASE" --dry-run --no-ci | sed -n 's/.*next release version is \([0-9][^ ]*\).*/\1/p' | tail -n1)"
           if [[ -z "$next" ]]; then
             echo "Nothing to release."
             exit 0
@@ -109,4 +107,4 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry-run && '--dry-run' || '' }}
-        run: npx semantic-release $DRY_RUN
+        run: npx --yes "$SEMANTIC_RELEASE" $DRY_RUN

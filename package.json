@@ -1,9 +1,0 @@
-{
-  "name": "scripts-common-release",
-  "private": true,
-  "description": "Release tooling for scripts-common. The packages live in bash/, python/ and typescript/.",
-  "license": "Apache-2.0",
-  "devDependencies": {
-    "semantic-release": "26.0.3"
-  }
-}
