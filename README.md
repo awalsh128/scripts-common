@@ -84,19 +84,35 @@ Each function is prefixed with its module's name, following the bash-commons con
 
 | Module       | Functions                                                                                      |
 | ------------ | ---------------------------------------------------------------------------------------------- |
-| `console.sh` | `console_info`, `console_note`, `console_error`, `console_die` (exits with `DIE_STATUS`), `console_h1`, `console_h2` |
-| `cmd.sh`     | `cmd_exists`, `cmd_require`                                                                    |
+| `console.sh` | `console_info`, `console_note`, `console_error`, `console_die` (exits with `DIE_STATUS`), `console_h1`, `console_h2`, `console_step`, `console_manual` |
+| `cmd.sh`     | `cmd_exists`, `cmd_require` (with an optional hint), `cmd_first_of`                            |
+| `path.sh`    | `path_script_dir`, `path_repo_root`                                                            |
 | `user.sh`    | `user_run_root`, `user_run_as`, `user_resolve_target` (sets `USER_TARGET`, `USER_TARGET_HOME`), `user_run_as_target`, `user_ensure_group` |
-| `tempdir.sh` | `tempdir_make` (removed on exit)                                                               |
+| `tempdir.sh` | `tempdir_make`, `tempdir_make_file` (both removed on exit)                                     |
 | `file.sh`    | `file_write_root`, `file_write_user`                                                           |
+| `dryrun.sh`  | `dryrun_enabled`, `dryrun_run` (prints only when `DRY_RUN` is `1` or `true`)                   |
+| `prompt.sh`  | `prompt_confirm`, `prompt_typed`, `prompt_pause` (safe defaults without a terminal)            |
+| `retry.sh`   | `retry_until`                                                                                  |
+| `usage.sh`   | `usage_from_header`                                                                            |
 | `apt.sh`     | `apt_update_once`, `apt_ensure_pkg`                                                            |
 | `systemd.sh` | `systemd_ensure_started`                                                                       |
 | `snap.sh`    | `snap_ensure`                                                                                  |
-| `git.sh`     | `git_sync_repo`                                                                                |
+| `git.sh`     | `git_sync_repo`, `git_current_branch`, `git_require_clean`, `git_require_branch`               |
+| `gh.sh`      | `gh_current_repo`, `gh_default_branch`                                                         |
 | `docker.sh`  | `docker_ensure`, `docker_recreate_container`                                                   |
+
+Colour output follows [`NO_COLOR`](https://no-color.org) and is used only when the stream is a terminal.
 
 The `apt`, `systemd`, `snap` and `docker` modules target Debian and Ubuntu. Each function's comment in its
 module says what it does and what it takes.
+
+## Testing
+
+The Bash modules have [Bats](https://bats-core.readthedocs.io/) tests in `bash/test`:
+
+```bash
+bats bash/test
+```
 
 ## Python and TypeScript
 
