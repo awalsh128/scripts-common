@@ -15,6 +15,11 @@ succeed_on_third() {
   ((count >= 3))
 }
 
+# Counts its calls and succeeds.
+count_call() {
+  echo $(($(cat "$COUNT_FILE") + 1)) >"$COUNT_FILE"
+}
+
 @test "retry_until: command succeeds on a later try: succeeds" {
   run retry_until 5 0 succeed_on_third
 
@@ -46,4 +51,36 @@ succeed_on_third() {
 
   [ "$status" -eq 2 ]
   [[ "$output" == *"must be seconds"* ]]
+}
+
+@test "retry_until: command succeeds on the first try: runs it once" {
+  run retry_until 5 1 count_call
+
+  [ "$status" -eq 0 ]
+  [ "$(cat "$COUNT_FILE")" -eq 1 ]
+}
+
+@test "retry_until: timeout is negative: fails with status 2" {
+  run retry_until -1 1 true
+
+  [ "$status" -eq 2 ]
+}
+
+@test "retry_until: timeout has no digits before the point: fails with status 2" {
+  run retry_until .5 1 true
+
+  [ "$status" -eq 2 ]
+}
+
+@test "retry_until: interval has no digits after the point: fails with status 2" {
+  run retry_until 5 1. true
+
+  [ "$status" -eq 2 ]
+}
+
+@test "retry_until: interval is empty: fails with status 2 without running the command" {
+  run retry_until 5 "" count_call
+
+  [ "$status" -eq 2 ]
+  [ "$(cat "$COUNT_FILE")" -eq 0 ]
 }

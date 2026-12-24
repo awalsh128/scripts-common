@@ -1,7 +1,7 @@
 {
   "name": "@awalsh128/scripts-common",
   "version": "0.0.0-semantically-released",
-  "description": "Shared helpers for TypeScript and JavaScript scripts: child processes, git, gh and console output.",
+  "description": "Shared helpers for TypeScript and JavaScript scripts: child processes, git, gh, GitHub Actions pins, JSON files, prompts and console output.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -30,12 +30,14 @@
     "test": "npm run build && node --test 'dist/**/*.test.js'"
   },
   "dependencies": {
-    "semver": "7.8.6"
+    "semver": "7.8.6",
+    "which": "6.0.1"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "26.6.12",
     "@types/semver": "7.8.0",
+    "@types/which": "3.0.5",
     "eslint": "10.17.0",
     "typescript": "6.0.3",
     "typescript-eslint": "8.76.0"

@@ -5,6 +5,8 @@
 
 import { spawnSync } from "node:child_process";
 
+import which from "which";
+
 /** Options for {@link run}, {@link tryRun} and {@link runInherit}. */
 export interface RunOptions {
   /** Working directory. Defaults to the current directory. */
@@ -96,4 +98,12 @@ export function runInherit(command: string, args: readonly string[] = [], option
   if (result.status !== 0) {
     throw new RunError(`'${commandLine(command, args)}' failed with exit status ${String(result.status)}`);
   }
+}
+
+/**
+ * Returns whether a command can be run: a name found on PATH, or a path to an executable file. Follows the
+ * platform's rules, such as PATHEXT on Windows.
+ */
+export function commandExists(command: string): boolean {
+  return which.sync(command, { nothrow: true }) !== null;
 }

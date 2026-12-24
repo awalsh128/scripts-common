@@ -13,11 +13,13 @@ folder per language. It is not tied to GitHub, VS Code or any one machine, so ot
 [GitHub Dev Powerpack](https://github.com/awalsh128/gh-dev-powerpack) and my dotfiles use it, not the other way
 round.
 
-- 🐚 **Bash**: sourced modules for console output, sudo, APT, systemd, snap, git and Docker, alongside
+- 🐚 **Bash**: sourced modules for console output, sudo, checked downloads, APT, systemd, snap, git and Docker, alongside
   [bash-commons](https://github.com/gruntwork-io/bash-commons).
 - 🔄 **Self-updating copy**: a repo keeps its own copy of the Bash modules and updates it with one command.
-- 🐍 **Python**: Markdown section rewriting and an HTTP fetch helper, standard library only.
-- 🟦 **TypeScript**: child processes, git and gh calls, and status logging for Node scripts.
+- 🐍 **Python**: child processes, git and gh calls, Markdown section rewriting and an HTTP fetch helper, standard
+  library only.
+- 🟦 **TypeScript**: child processes, git and gh calls, GitHub Actions pins, JSON files, prompts and status logging
+  for Node scripts.
 
 > [!NOTE]
 > The TypeScript package is published to npm with each release. The Python package is not on PyPI; it installs
@@ -83,24 +85,25 @@ passes, using [Conventional Commits](https://www.conventionalcommits.org/): `fix
 
 Each function is prefixed with its module's name, following the bash-commons convention.
 
-| Module       | Functions                                                                                      |
-| ------------ | ---------------------------------------------------------------------------------------------- |
-| `console.sh` | `console_info`, `console_note`, `console_error`, `console_die` (exits with `DIE_STATUS`), `console_h1`, `console_h2`, `console_step`, `console_manual` |
-| `cmd.sh`     | `cmd_exists`, `cmd_require` (with an optional hint), `cmd_first_of`                            |
-| `path.sh`    | `path_script_dir`, `path_repo_root`                                                            |
-| `user.sh`    | `user_run_root`, `user_run_as`, `user_resolve_target` (sets `USER_TARGET`, `USER_TARGET_HOME`), `user_run_as_target`, `user_ensure_group` |
-| `tempdir.sh` | `tempdir_make`, `tempdir_make_file` (both removed on exit)                                     |
-| `file.sh`    | `file_write_root`, `file_write_user`                                                           |
-| `dryrun.sh`  | `dryrun_enabled`, `dryrun_run` (prints only when `DRY_RUN` is `1` or `true`)                   |
-| `prompt.sh`  | `prompt_confirm`, `prompt_typed`, `prompt_pause` (safe defaults without a terminal)            |
-| `retry.sh`   | `retry_until`                                                                                  |
-| `usage.sh`   | `usage_from_header`                                                                            |
-| `apt.sh`     | `apt_update_once`, `apt_ensure_pkg`                                                            |
-| `systemd.sh` | `systemd_ensure_started`                                                                       |
-| `snap.sh`    | `snap_ensure`                                                                                  |
-| `git.sh`     | `git_sync_repo`, `git_current_branch`, `git_require_clean`, `git_require_branch`               |
-| `gh.sh`      | `gh_current_repo`, `gh_default_branch`                                                         |
-| `docker.sh`  | `docker_ensure`, `docker_recreate_container`                                                   |
+| Module        | Functions                                                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `console.sh`  | `console_info`, `console_note`, `console_error`, `console_die` (exits with `DIE_STATUS`), `console_h1`, `console_h2`, `console_step`, `console_manual` |
+| `cmd.sh`      | `cmd_exists`, `cmd_require` (with an optional hint), `cmd_first_of`                                                                                    |
+| `path.sh`     | `path_script_dir`, `path_repo_root`                                                                                                                    |
+| `user.sh`     | `user_run_root`, `user_run_as`, `user_resolve_target` (sets `USER_TARGET`, `USER_TARGET_HOME`), `user_run_as_target`, `user_ensure_group`              |
+| `tempdir.sh`  | `tempdir_make`, `tempdir_make_file` (both removed on exit)                                                                                             |
+| `file.sh`     | `file_write_root`, `file_write_user`                                                                                                                   |
+| `dryrun.sh`   | `dryrun_enabled`, `dryrun_run` (prints only when `DRY_RUN` is `1` or `true`)                                                                           |
+| `prompt.sh`   | `prompt_confirm`, `prompt_typed`, `prompt_pause` (safe defaults without a terminal)                                                                    |
+| `retry.sh`    | `retry_until`                                                                                                                                          |
+| `usage.sh`    | `usage_from_header`                                                                                                                                    |
+| `download.sh` | `download_file` (HTTPS only, size and time limits), `download_sha256`, `download_verify_sha256`, `download_verified`                                   |
+| `apt.sh`      | `apt_update_once`, `apt_ensure_pkg`                                                                                                                    |
+| `systemd.sh`  | `systemd_ensure_started`                                                                                                                               |
+| `snap.sh`     | `snap_ensure`                                                                                                                                          |
+| `git.sh`      | `git_sync_repo`, `git_current_branch`, `git_require_clean`, `git_require_branch`                                                                       |
+| `gh.sh`       | `gh_current_repo`, `gh_default_branch`, `gh_latest_release_tag` (needs only curl)                                                                      |
+| `docker.sh`   | `docker_ensure`, `docker_recreate_container`                                                                                                           |
 
 Colour output follows [`NO_COLOR`](https://no-color.org) and is used only when the stream is a terminal.
 
@@ -113,13 +116,18 @@ module says what it does and what it takes.
 declarations, so it works from plain `node`, from `--experimental-strip-types` scripts, and from CommonJS
 through `require`.
 
-| Export                        | What it does                                                                   |
-| ----------------------------- | ------------------------------------------------------------------------------ |
-| `run`, `tryRun`, `runInherit` | Run a command without a shell: trimmed stdout, a status result, or live output |
-| `RunError`                    | Thrown on failure, with the command line, stderr and exit status               |
-| `git`, `tryGit`, `latestTag`  | git output, or the highest `v*` tag on a ref compared as semver                |
-| `gh`, `ghJson`                | GitHub CLI output, or its JSON as `unknown` for the caller to narrow           |
-| `log.info`, `log.ok`, `log.warn`, `log.error`, `log.runMain` | Labelled status lines, and a main wrapper that exits 1 with the error message |
+| Export                                                       | What it does                                                                                         |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `run`, `tryRun`, `runInherit`                                | Run a command without a shell: trimmed stdout, a status result, or live output                       |
+| `RunError`                                                   | Thrown on failure, with the command line, stderr and exit status                                     |
+| `commandExists`                                              | Whether a command is on PATH, by the platform's rules                                                |
+| `git`, `tryGit`, `latestTag`                                 | git output, or the highest `v*` tag on a ref compared as semver                                      |
+| `isCommitSha`, `remoteTags`, `remoteRefCommit`               | Tags and refs of a remote with their commits, read without cloning                                   |
+| `gh`, `ghJson`                                               | GitHub CLI output, or its JSON as `unknown` for the caller to narrow                                 |
+| `parseActionRef`, `actionCommit`, `actionVersion`            | A workflow's `uses:` reference, the commit it points to, and the version tag for a SHA pin's comment |
+| `readJsonFile`, `writeJsonFile`                              | JSON files: read as `unknown`, written with two-space indent and a trailing newline                  |
+| `confirm`                                                    | A yes/no prompt that takes its default when the input is not a terminal                              |
+| `log.info`, `log.ok`, `log.warn`, `log.error`, `log.runMain` | Labelled status lines, and a main wrapper that exits 1 with the error message                        |
 
 ```ts
 import { git, latestTag, log } from "@awalsh128/scripts-common";
@@ -130,14 +138,20 @@ await log.runMain(() => {
 });
 ```
 
+Versions are compared with [semver](https://www.npmjs.com/package/semver), which the package depends on; import it
+directly to parse or compare versions yourself.
+
 ## Python
 
 `scripts_common` needs Python 3.12 or later and only the standard library.
 
-| Module                     | What it does                                                                            |
-| -------------------------- | --------------------------------------------------------------------------------------- |
-| `scripts_common.sections`  | `replace_between`, `update_between`, `write_if_changed`: rewrite a generated section between marker lines |
-| `scripts_common.web`       | `fetch`: urllib with a User-Agent, timeout, bearer token, JSON body and size cap; raises `FetchError` |
+| Module                    | What it does                                                                                              |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `scripts_common.proc`     | `run`: a command's stripped stdout, without a shell; raises `RunError` with the command line and stderr   |
+| `scripts_common.git`      | `git`: git output, in a given repository                                                                  |
+| `scripts_common.gh`       | `gh`, `gh_api`: GitHub CLI output, or an API response as parsed JSON, with a JSON body and pagination     |
+| `scripts_common.sections` | `replace_between`, `update_between`, `write_if_changed`: rewrite a generated section between marker lines |
+| `scripts_common.web`      | `fetch`: urllib with a User-Agent, timeout, bearer token, JSON body and size cap; raises `FetchError`     |
 
 ```python
 from pathlib import Path
