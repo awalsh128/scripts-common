@@ -7,13 +7,13 @@ Helpers that scripts in other repos share, as three independent packages: `bash/
 
 Run the checks for the language you touched. CI (`.github/workflows/ci.yml`) runs the same ones.
 
-| Language   | Run from      | Check                                                                             |
-| ---------- | ------------- | --------------------------------------------------------------------------------- |
-| Bash       | repo root     | `shellcheck -x bash/lib/*.sh`                                                     |
-| Bash       | repo root     | `shellcheck -x --severity=warning bash/test/*.bats bash/test/*.bash`              |
-| Bash       | repo root     | `shfmt -i 2 -d bash/lib bash/test` (`-w` rewrites)                                |
-| Bash       | repo root     | `bats bash/test`, or one file: `bats bash/test/gh.bats`                           |
-| TypeScript | `typescript/` | `npm test` (compiles, then runs `node --test`) and `npm run lint`                 |
+| Language   | Run from      | Check                                                                            |
+| ---------- | ------------- | -------------------------------------------------------------------------------- |
+| Bash       | repo root     | `shellcheck -x bash/lib/*.sh`                                                    |
+| Bash       | repo root     | `shellcheck -x --severity=warning bash/test/*.bats bash/test/*.bash`             |
+| Bash       | repo root     | `shfmt -i 2 -d bash/lib bash/test` (`-w` rewrites)                               |
+| Bash       | repo root     | `bats bash/test`, or one file: `bats bash/test/gh.bats`                          |
+| TypeScript | `typescript/` | `npm test` (compiles, then runs `node --test`) and `npm run lint`                |
 | Python     | `python/`     | `PYTHONPATH=src python3 -W error::ResourceWarning -m unittest discover -s tests` |
 
 Bats may not be installed locally. CI uses the Ubuntu 24.04 package (1.10), so avoid features newer than
