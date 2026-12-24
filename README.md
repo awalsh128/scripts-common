@@ -102,7 +102,7 @@ Each function is prefixed with its module's name, following the bash-commons con
 | `systemd.sh`  | `systemd_ensure_started`                                                                                                                               |
 | `snap.sh`     | `snap_ensure`                                                                                                                                          |
 | `git.sh`      | `git_sync_repo`, `git_current_branch`, `git_require_clean`, `git_require_branch`                                                                       |
-| `gh.sh`       | `gh_current_repo`, `gh_default_branch`, `gh_latest_release_tag` (needs only curl)                                                                      |
+| `gh.sh`       | `gh_current_repo`, `gh_default_branch`, `gh_latest_release_tag` (needs only curl, 20 second timeout)                                                   |
 | `docker.sh`   | `docker_ensure`, `docker_recreate_container`                                                                                                           |
 
 Colour output follows [`NO_COLOR`](https://no-color.org) and is used only when the stream is a terminal.
