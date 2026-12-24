@@ -26,8 +26,11 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q shfmt bats
       - name: shellcheck
         run: shellcheck -x bash/lib/*.sh
+      - name: shellcheck (tests)
+        # Stub bodies and Bats subshells trip info-level notes that are not defects.
+        run: shellcheck -x --severity=warning bash/test/*.bats bash/test/*.bash
       - name: shfmt
-        run: shfmt -i 2 -d bash/lib
+        run: shfmt -i 2 -d bash/lib bash/test
       - name: Modules load
         run: bash -c 'set -euo pipefail; source bash/lib/all.sh; console_info "all modules loaded"'
       - name: Tests
