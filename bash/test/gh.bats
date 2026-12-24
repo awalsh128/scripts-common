@@ -12,8 +12,14 @@ case "$1" in
 esac
 STUB
   chmod +x "$BATS_TEST_TMPDIR/bin/gh"
-  # curl stands in for the redirect of a repository's latest-release page: it prints where the page ends up.
-  printf '%s\n' '#!/usr/bin/env bash' 'printf "%s" "$RELEASE_PAGE"' >"$BATS_TEST_TMPDIR/bin/curl"
+  # curl stands in for the redirect of a repository's latest-release page: it records its arguments and
+  # prints where the page ends up, or fails like a timed-out request when there is no page.
+  cat >"$BATS_TEST_TMPDIR/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+echo "$*" >"$BATS_TEST_TMPDIR/curl-args"
+[[ -n "${RELEASE_PAGE:-}" ]] || exit 28
+printf '%s' "$RELEASE_PAGE"
+STUB
   chmod +x "$BATS_TEST_TMPDIR/bin/curl"
   PATH="$BATS_TEST_TMPDIR/bin:$PATH"
 }
@@ -50,6 +56,31 @@ STUB
 
 @test "gh_latest_release_tag: repository has no release: fails with no output" {
   export RELEASE_PAGE="https://github.com/owner/repo/releases"
+
+  run gh_latest_release_tag owner/repo
+
+  [ "$status" -eq 1 ]
+  [ -z "$output" ]
+}
+
+@test "gh_latest_release_tag: no timeout given: gives curl 20 seconds" {
+  export RELEASE_PAGE="https://github.com/owner/repo/releases/tag/v1.2.3"
+
+  run gh_latest_release_tag owner/repo
+
+  [[ "$(cat "$BATS_TEST_TMPDIR/curl-args")" == *"--max-time 20 "* ]]
+}
+
+@test "gh_latest_release_tag: timeout given: gives curl that many seconds" {
+  export RELEASE_PAGE="https://github.com/owner/repo/releases/tag/v1.2.3"
+
+  run gh_latest_release_tag owner/repo 5
+
+  [[ "$(cat "$BATS_TEST_TMPDIR/curl-args")" == *"--max-time 5 "* ]]
+}
+
+@test "gh_latest_release_tag: GitHub does not answer in time: fails with no output" {
+  unset RELEASE_PAGE
 
   run gh_latest_release_tag owner/repo
 
