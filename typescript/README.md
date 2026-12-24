@@ -1,7 +1,7 @@
 # Scripts Common for TypeScript
 
 Shared helpers for Node scripts: running child processes, `git` and `gh` calls, the latest semver tag on a
-ref, and labelled status logging. An ES module for Node 22.13 or later, compiled to JavaScript with type
+ref, GitHub Actions SHA pins, JSON files, a yes/no prompt and labelled status logging. An ES module for Node 22.13 or later, compiled to JavaScript with type
 declarations.
 
 ```bash

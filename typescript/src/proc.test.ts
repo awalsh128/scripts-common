@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { run, RunError, runInherit, tryRun } from "./proc.js";
+import { commandExists, run, RunError, runInherit, tryRun } from "./proc.js";
 
 const NODE = process.execPath;
 
@@ -47,5 +47,19 @@ describe("runInherit", () => {
     assert.throws(() => {
       runInherit(NODE, ["-e", "process.exit(1)"]);
     }, RunError);
+  });
+});
+
+describe("commandExists", () => {
+  it("returns true for a command on PATH", () => {
+    assert.equal(commandExists("node"), true);
+  });
+
+  it("returns true for a path to an executable file", () => {
+    assert.equal(commandExists(NODE), true);
+  });
+
+  it("returns false for a command that is not installed", () => {
+    assert.equal(commandExists("no-such-command-xyz"), false);
   });
 });
