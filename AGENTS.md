@@ -37,7 +37,7 @@ package depends on `semver` and `which` for that reason, so versions and PATH lo
 - Consumers copy the whole of `bash/lib` into their repos with `bash/lib/update.sh`, so everything in that
   folder ships. Keep tests and development files out of it.
 - `bash/lib/update.sh` runs piped from curl before any module exists, so it sources nothing and needs only
-  curl and tar.
+  curl and tar, plus git to find the folder when no `--dest` is given.
 - Bash tests fake system commands (sudo, apt-get, systemctl, curl) with `bash/test/stub.bash`. A test never
   installs anything, needs root or reaches the network.
 - The Python package uses the standard library only.

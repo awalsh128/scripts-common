@@ -27,14 +27,36 @@ round.
 
 ## Quick Start (Bash)
 
-Install the modules into your repo, for example under `lib/scripts-common`:
+From anywhere in your git repo, install the modules:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/awalsh128/scripts-common/main/bash/lib/update.sh | bash
+```
+
+They go into `lib/scripts-common` inside the repo's own scripts folder, whichever one of `scripts/`, `tools/` or
+`bin/` it has at its root:
+
+```
+scripts/
+  build.sh               your scripts
+  dev/lint.sh
+  lib/
+    release.sh           helpers your scripts share
+    scripts-common/      the installed copy, replaced whole by each update
+```
+
+Keep your own shared helpers beside the copy in `lib/`, never inside `scripts-common/`. If the repo already has a
+copy, that one is updated wherever it is. If it has none or several of the three folders, nothing is installed and
+the message says what was found. Pass `--dest` then, or for any other layout. With `--dest` the installer needs only
+curl and tar, not git:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/awalsh128/scripts-common/main/bash/lib/update.sh |
-  bash -s -- --dest lib/scripts-common
+  bash -s -- --dest home/bin/lib/scripts-common
 ```
 
-Commit that folder. Then load the modules with one line at the top of your script, and call their functions:
+Commit the folder, and exclude it from your formatters and linters. Then load the modules with one line at the top
+of your script, which the first install prints for you, and call their functions:
 
 ```bash
 #!/usr/bin/env bash
@@ -50,8 +72,15 @@ console_info "jq is installed"
 
 The path is relative to the script's own file, not the folder it is run from, so it keeps working when the
 script is run from anywhere, sourced by another script, or reached through a symlink (`readlink -f` follows
-it). Change `lib/scripts-common` to wherever the folder sits relative to the script, for example
-`../lib/scripts-common` for a script in `scripts/`.
+it). A script in a nested folder such as `scripts/dev/` goes up one level first:
+
+```bash
+# shellcheck source=../lib/scripts-common/all.sh
+source "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../lib/scripts-common/all.sh"
+```
+
+ShellCheck resolves those `source=` paths from the script's folder when `.shellcheckrc` has
+`source-path=SCRIPTDIR`.
 
 If you want a clear message when the folder is missing, use two lines instead:
 
@@ -70,12 +99,25 @@ The copy carries its own updater. Run it to move to the latest
 [release](https://github.com/awalsh128/scripts-common/releases), or `main` while there is none:
 
 ```bash
-lib/scripts-common/update.sh
-lib/scripts-common/update.sh --ref v1.2.0   # a tag, branch or commit
+scripts/lib/scripts-common/update.sh
+scripts/lib/scripts-common/update.sh --ref v1.2.0   # a tag, branch or commit
 ```
 
 It replaces the whole folder, so keep your own files out of it, and writes `VERSION` with the ref and commit
 it installed. Review the change with `git diff` and commit it.
+
+To see whether there is anything to update, without installing it, add `--check`. It compares the commit in
+`VERSION` with the one an update would install, from the latest release or from `--ref`:
+
+```bash
+scripts/lib/scripts-common/update.sh --check
+```
+
+| Exit status | Meaning                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------- |
+| 0           | Current: the commits match                                                                  |
+| 3           | Behind: the commits differ, so an update would change the copy                              |
+| 1 or other  | Could not tell, for example no network or no `VERSION` file (2 means the options are wrong) |
 
 Releases are tagged `vX.Y.Z` from `main` by [semantic-release](https://semantic-release.gitbook.io/) once CI
 passes, using [Conventional Commits](https://www.conventionalcommits.org/): `fix:` makes a patch release,
