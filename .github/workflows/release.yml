@@ -25,9 +25,8 @@ permissions: {}
 jobs:
   release:
     if: >-
-      (vars.RELEASES_ENABLED != 'false' || inputs.dry-run) &&
-      (github.event_name == 'workflow_dispatch' ||
-       (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: release # The npm trusted publisher accepts only this environment, which only main can use
